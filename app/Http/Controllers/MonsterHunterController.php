@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Game;
 use App\Models\Platform;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 
 class MonsterHunterController extends Controller
@@ -45,12 +46,16 @@ class MonsterHunterController extends Controller
 
     public function create()
     {
+        Gate::authorize('create', Game::class);
+
         $platforms = Platform::all();
         return view('monsterhunters.create', compact('platforms'));
     }
 
     public function store(Request $request)
     {
+        Gate::authorize('create', Game::class);
+
         $validated = $request->validate([
             'title' => 'required|min:3|max:200',
             'platform_id' => 'required|exists:platforms,id',
@@ -77,6 +82,8 @@ class MonsterHunterController extends Controller
 
     public function edit(Game $monsterhunter)
     {
+        Gate::authorize('update', $monsterhunter);
+
         $platforms = Platform::all();
         return view('monsterhunters.edit', [
             'game' => $monsterhunter,
@@ -86,6 +93,8 @@ class MonsterHunterController extends Controller
 
     public function update(Request $request, Game $monsterhunter)
     {
+        Gate::authorize('update', $monsterhunter);
+
         $validated = $request->validate([
             'title' => 'required|min:3|max:200',
             'platform_id' => 'required|exists:platforms,id',
@@ -104,6 +113,8 @@ class MonsterHunterController extends Controller
 
     public function destroy(Game $monsterhunter)
     {
+        Gate::authorize('delete', $monsterhunter);
+
         abort_if($monsterhunter->platform->games()->count() === 1, 403);
         
         $monsterhunter->delete();

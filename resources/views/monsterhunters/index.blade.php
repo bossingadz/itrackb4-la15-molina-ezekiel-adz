@@ -3,10 +3,14 @@
 @section('content')
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <h1 class="h2 mb-0">Game Library</h1>
-    @auth
-        <a class="btn btn-primary" href="{{ route('monsterhunters.create') }}">Add New Game</a>
-    @endauth
+    @can('create', App\Models\Game::class)
+        <a class="btn btn-primary" href="{{ route('monsterhunters.create') }}">+ Add Game</a>
+    @endcan
 </div>
+
+@cannot('create', App\Models\Game::class)
+    <p class="text-muted small mb-3">You are viewing this list in read-only mode.</p>
+@endcannot
 
 <form method="GET" action="{{ route('monsterhunters.index') }}" class="row g-2 mb-4">
     <div class="col-md-3">
@@ -40,6 +44,10 @@
     </div>
 </form>
 
+@php
+    $canAct = $games->contains(fn ($g) => auth()->user()?->can('update', $g) || auth()->user()?->can('delete', $g));
+@endphp
+
 <div class="table-responsive">
 <table class="table table-striped table-hover align-middle mb-0">
     <thead class="table-dark">
@@ -49,9 +57,9 @@
             <th>Platform</th>
             <th>Price</th>
             <th>Stock</th>
-            @auth
+            @if ($canAct)
                 <th>Actions</th>
-            @endauth
+            @endif
         </tr>
     </thead>
     <tbody>
@@ -68,21 +76,25 @@
 
                 <td>₱{{ number_format($game->price, 2) }}</td>
                 <td>{{ $game->stock }}</td>
-                @auth
+                @if ($canAct)
                     <td>
-                        <a class="btn btn-sm btn-outline-primary" href="{{ route('monsterhunters.edit', ['monsterhunter' => $game->id]) }}">Edit</a>
+                        @can('update', $game)
+                            <a class="btn btn-sm btn-outline-primary" href="{{ route('monsterhunters.edit', ['monsterhunter' => $game->id]) }}">Edit</a>
+                        @endcan
 
-                        <form method="POST" action="{{ route('monsterhunters.destroy', ['monsterhunter' => $game->id]) }}" class="d-inline">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Are you sure you want to delete this game?')">Delete</button>
-                        </form>
+                        @can('delete', $game)
+                            <form method="POST" action="{{ route('monsterhunters.destroy', ['monsterhunter' => $game->id]) }}" class="d-inline">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Are you sure you want to delete this game?')">Delete</button>
+                            </form>
+                        @endcan
                     </td>
-                @endauth
+                @endif
             </tr>
         @empty
             <tr>
-                <td class="text-center text-secondary py-4" colspan="{{ auth()->check() ? 6 : 5 }}">No games found matching that filter.</td>
+                <td class="text-center text-secondary py-4" colspan="{{ $canAct ? 6 : 5 }}">No games found matching that filter.</td>
             </tr>
         @endforelse
     </tbody>

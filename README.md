@@ -130,3 +130,23 @@ Hiding UI buttons with `@auth` only removes visual links from the HTML, leaving 
 
 6: In screenshot 20 the route name was wrong. Why does auth middleware care that the route is named exactly login?
 By default, Laravel's `Authenticate` middleware redirects unauthenticated users by calling `route('login')`. When the GET login route was renamed to `signin`, the middleware could no longer resolve the named route `login`, throwing a `RouteNotFoundException`.
+
+# Laboratory Activity 15 — Deciding Who May
+
+F1: Your project answered one question last week and a second one this week. Name both questions, say which one your policy answers, and point at the file that answers the other.
+Last week answered authentication ("Who is this visitor?"), which is handled in `routes/web.php` via the `auth` middleware on `monsterhunters` routes along with `LoginController`. This week answered authorization ("Is this signed-in user allowed to perform this action?"), which is defined inside `app/Policies/GamePolicy.php`.
+
+F2: role is not in your User model's $fillable, and yet you set it and saved it in Tinker. Explain why both of those are true, and say what $fillable is actually guarding you against.
+In Tinker, setting `$u->role = 'admin'` and calling `$u->save()` assigns the attribute directly on the model instance, bypassing mass assignment checks. Keeping `role` out of `$fillable` in `app/Models/User.php` protects against mass-assignment vulnerabilities during `User::create($request->all())` so visitors cannot inject `role=admin` into the registration form.
+
+F3: A signed-in non-admin typing your create address gets a 403. A guest typing the same address gets your login page. Say which layer produced each response, and why the two are deliberately different.
+The `auth` middleware in `routes/web.php` intercepts guests first and redirects them to `/login` so they can sign in, whereas `Gate::authorize('create', Game::class)` in `MonsterHunterController@create` evaluates `GamePolicy` for authenticated users and returns a `403 Forbidden`. Redirecting a signed-in non-admin to login would be pointless because they are already authenticated, while showing a 403 to a guest wouldn't tell them they simply need to log in first.
+
+F4: Your list and detail pages are still open to everybody, and your policy says so. Explain why that is a decision and not something you forgot.
+In `GamePolicy.php`, `viewAny()` and `view()` explicitly return `true` while `index()` and `show()` in `MonsterHunterController` omit `Gate::authorize()` and `auth` middleware. Our Monster Hunter catalog is designed for public browsing so any visitor can inspect game titles, platforms, prices, and stock levels without needing an account.
+
+F5: The same rule is read by your controller and by your list page. What would go wrong if you had written that role check in both places by hand instead of in a policy?
+Hardcoding `$user->role === 'admin'` separately inside `MonsterHunterController` and `monsterhunters/index.blade.php` duplicates authorization logic across multiple files. If the rule ever changed (e.g., adding a `'moderator'` role), updating one file without the other would cause the UI buttons and server-side controller enforcement to fall out of sync.
+
+F6: What does SESSION_LIFETIME count, what does it not count, and why was there no warning before you found yourself logged out?
+`SESSION_LIFETIME` counts the number of minutes of user inactivity (idle time without sending HTTP requests) before Laravel expires the session, not total time since login. There is no client-side countdown or warning because HTTP sessions are tracked statelessly on the server side and only evaluated when the user makes their next request.

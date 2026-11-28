@@ -14,10 +14,12 @@ class MonsterHunterRoutesTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Game Library');
+        $response->assertSee('Monster Hunter 3 Ultimate');
+        $response->assertSee('You are viewing this list in read-only mode.');
         $response->assertSee('Log in');
         $response->assertSee('Register');
         $response->assertDontSee('Log out');
-        $response->assertDontSee('Add New Game');
+        $response->assertDontSee('+ Add');
         $response->assertDontSee('Actions');
         $response->assertDontSee('Edit');
         $response->assertDontSee('Delete');
@@ -33,7 +35,7 @@ class MonsterHunterRoutesTest extends TestCase
 
     public function test_monster_hunter_edit_page_prefills_existing_values(): void
     {
-        $this->actingAs(User::factory()->make(['name' => 'Test Hunter']));
+        $this->actingAs(User::factory()->make(['name' => 'Test Hunter', 'role' => 'admin']));
 
         $response = $this->get('/monsterhunters/1/edit');
 
@@ -60,21 +62,40 @@ class MonsterHunterRoutesTest extends TestCase
         $this->get(route('monsterhunters.show', 1))->assertOk();
     }
 
-    public function test_authenticated_users_see_navigation_and_list_actions(): void
+    public function test_admin_sees_records_and_all_list_actions(): void
     {
-        $this->actingAs(User::factory()->make(['name' => 'Test Hunter']));
+        $this->actingAs(User::factory()->make(['name' => 'Test Hunter', 'role' => 'admin']));
 
         $response = $this->get(route('monsterhunters.index'));
 
         $response->assertOk();
         $response->assertSee('Test Hunter');
         $response->assertSee('Log out');
-        $response->assertSee('Add New Game');
+        $response->assertSee('+ Add');
         $response->assertSee('Actions');
+        $response->assertSee('Monster Hunter 3 Ultimate');
         $response->assertSee('Edit');
         $response->assertSee('Delete');
+        $response->assertDontSee('You are viewing this list in read-only mode.');
         $response->assertDontSee('Log in');
         $response->assertDontSee('Register');
+    }
+
+    public function test_non_admin_sees_records_but_no_list_actions_and_cannot_open_create(): void
+    {
+        $this->actingAs(User::factory()->make(['name' => 'Test Hunter', 'role' => 'user']));
+
+        $response = $this->get(route('monsterhunters.index'));
+
+        $response->assertOk();
+        $response->assertSee('Monster Hunter 3 Ultimate');
+        $response->assertSee('You are viewing this list in read-only mode.');
+        $response->assertDontSee('+ Add');
+        $response->assertDontSee('Actions');
+        $response->assertDontSee('Edit');
+        $response->assertDontSee('Delete');
+
+        $this->get(route('monsterhunters.create'))->assertForbidden();
     }
 
     public function test_guest_empty_list_has_no_actions_column(): void
